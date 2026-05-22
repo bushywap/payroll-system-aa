@@ -25,4 +25,4 @@ App context path: `/payroll-system`
 
 ## Repository
 
-https://github.com/bushywap/payroll-system
+https://github.com/bushywap/payroll-system-capstone
