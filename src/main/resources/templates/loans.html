@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" 
+      th:replace="~{layout :: page(~{::title}, 'loans', ~{::th:block#extra-head}, ~{::.main-content}, ~{::th:block#extra-scripts})}">
+<head>
+    <title>Loan Management | HR Panel</title>
+    <th:block id="extra-head">
+        <style>
+            .main-content { padding: 25px; max-width: 1200px; margin: 0 auto; }
+            .btn-primary { background: #0284c7; color: white; padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+            .btn-primary:hover { background: #0369a1; }
+            
+            .top-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+            
+            .search-box { position: relative; width: 300px; }
+            .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+            .search-box input { width: 100%; padding: 10px 10px 10px 35px; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13px; outline: none; box-sizing: border-box; transition: border-color 0.2s; }
+            .search-box input:focus { border-color: #0284c7; }
+
+            .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+            .data-table th, .data-table td { padding: 15px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+            .data-table th { background: #f8fafc; color: #475569; font-weight: bold; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px;}
+            
+            .text-right { text-align: right !important; }
+            .text-left { text-align: left !important; }
+            .text-center { text-align: center !important; }
+            
+            .status-active { background: #dcfce7; color: #166534; padding: 5px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;}
+            .status-done { background: #f1f5f9; color: #64748b; padding: 5px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;}
+            
+            .progress-container { width: 100%; background: #e2e8f0; border-radius: 4px; height: 6px; margin-top: 6px; overflow: hidden;}
+            .progress-bar { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+            
+            .modal-content input, .modal-content select { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px;}
+            .modal-content label { color: #334155; font-size: 13px; font-weight: 700; }
+            
+            .searchable-select-container { position: relative; margin-top: 5px; margin-bottom: 15px; }
+            .searchable-select-container input { margin-bottom: 0; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; padding: 10px; }
+            .searchable-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #cbd5e1; border-radius: 6px; max-height: 200px; overflow-y: auto; z-index: 1001; display: none; margin: 4px 0 0 0; padding: 0; list-style: none; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+            .searchable-list li { padding: 10px 15px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: #334155; }
+            .searchable-list li:hover { background: #f0f9ff; color: #0284c7; font-weight: bold; }
+            
+            .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .preview-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 15px; border-radius: 6px; text-align: center; margin-bottom: 15px;}
+        </style>
+    </th:block>
+</head>
+<body>
+    <div class="main-content">
+        <div class="top-toolbar">
+            <h2 style="color: #b71c1c; margin: 0;"><i class="fas fa-hand-holding-usd"></i> Employee Loans</h2>
+            
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="loanSearch" onkeyup="filterLoans()" placeholder="Search employee name...">
+                </div>
+                
+                <button class="btn-primary" onclick="document.getElementById('addLoanModal').style.display='block'">
+                    <i class="fas fa-plus"></i> Grant New Loan
+                </button>
+            </div>
+        </div>
+
+        <table class="data-table" id="loanTable">
+            <thead>
+                <tr>
+                    <th class="text-left">Employee Name</th>
+                    <th class="text-left">Loan Type</th>
+                    <th class="text-center">Schedule</th>
+                    <th class="text-right">Total Amount</th>
+                    <th class="text-right">Ded. Per Cut-off</th>
+                    <th class="text-right">Remaining Balance</th>
+                    <th class="text-center">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="l : ${loans}" class="loan-row">
+                    <td th:text="${l.employee.firstName + ' ' + l.employee.lastName}" style="font-weight: bold; color: #1e293b;" class="emp-name text-left"></td>
+                    
+                    <td class="text-left">
+                        <span th:text="${l.loanType}"></span>
+                        <div style="color: #94a3b8; font-size: 11px; margin-top: 4px;">
+                            <i class="far fa-calendar-alt"></i> Started: <span th:text="${l.startDate}"></span>
+                        </div>
+                    </td>
+                    
+                    <td class="text-center">
+                        <span th:if="${l.paymentFrequency == '1st Cutoff'}" 
+                              style="background: #e0e7ff; color: #0284c7; border: 1px solid #bae6fd; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase;">
+                            1st Cut-off
+                        </span>
+                        <span th:if="${l.paymentFrequency == '2nd Cutoff'}" 
+                              style="background: #fef08a; color: #b45309; border: 1px solid #fde047; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase;">
+                            2nd Cut-off
+                        </span>
+                        <span th:if="${l.paymentFrequency == 'Every Cutoff' or l.paymentFrequency == null}" 
+                              style="background: #f3f4f6; color: #475569; border: 1px solid #e2e8f0; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase;">
+                            Every Cut-off
+                        </span>
+                    </td>
+                    
+                    <td th:text="'₱' + ${#numbers.formatDecimal(l.totalAmount, 1, 'COMMA', 2, 'POINT')}" class="text-right" style="color: #334155; font-weight: 500;"></td>
+                    <td th:text="'₱' + ${#numbers.formatDecimal(l.deductionPerCutoff, 1, 'COMMA', 2, 'POINT')}" class="text-right" style="color: #d32f2f; font-weight: 600;"></td>
+                    
+                    <td class="text-right">
+                        <span th:text="'₱' + ${#numbers.formatDecimal(l.remainingBalance, 1, 'COMMA', 2, 'POINT')}" style="font-weight: 800; color: #0284c7; font-size: 15px;"></span>
+                        
+                        <div th:if="${l.totalAmount > 0}">
+                            <div class="progress-container">
+                                <div class="progress-bar" 
+                                     th:style="|background: ${l.remainingBalance <= 0 ? '#10b981' : '#0ea5e9'}; width: ${(1.0 - (l.remainingBalance / l.totalAmount)) * 100.0}%;|">
+                                </div>
+                            </div>
+                            <div style="font-size: 10px; color: #94a3b8; margin-top: 2px;" 
+                                 th:text="${#numbers.formatDecimal((1.0 - (l.remainingBalance / l.totalAmount)) * 100.0, 1, 0)} + '% Paid'">
+                            </div>
+                        </div>
+                    </td>
+                    
+                    <td class="text-center">
+                        <span th:class="${l.status == 'ACTIVE' ? 'status-active' : 'status-done'}" th:text="${l.status}"></span>
+                    </td>
+                </tr>
+                <tr th:if="${loans.empty}">
+                    <td colspan="7" style="text-align: center; color: #94a3b8; padding: 40px 20px;">
+                        <i class="fas fa-folder-open" style="font-size: 40px; margin-bottom: 10px; opacity: 0.5;"></i><br>
+                        No active or past loans found in the system.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div id="addLoanModal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px);">
+            <div class="modal-content" style="max-width: 450px; margin: 4vh auto; padding: 30px; background: white; border-radius: 12px; border-top: 6px solid #0284c7; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: visible;">
+                <span onclick="document.getElementById('addLoanModal').style.display='none'" style="float: right; cursor: pointer; font-size: 24px; color: #94a3b8;">&times;</span>
+                <h3 style="margin-top: 0; color: #0284c7; margin-bottom: 20px;"><i class="fas fa-file-invoice-dollar"></i> Issue New Loan</h3>
+                
+                <form th:action="@{/loans/save}" method="post" id="loanForm">
+                    
+                    <label>Search & Select Employee:</label>
+                    <div class="searchable-select-container">
+                        <input type="text" id="empSearchInput" placeholder="-- Type name to search... --" autocomplete="off" required>
+                        <input type="hidden" name="employeeId" id="empHiddenId" required>
+                        <ul class="searchable-list" id="empList">
+                            <li th:each="emp : ${employees}" th:attr="data-id=${emp.id}" th:text="${emp.firstName + ' ' + emp.lastName}"></li>
+                        </ul>
+                    </div>
+
+                    <label>Loan Type / Description:</label>
+                    <input type="text" id="calcLoanType" name="loanType" list="loanTypeSuggestions" placeholder="e.g. SSS Salary Loan" autocomplete="off" required>
+                    <datalist id="loanTypeSuggestions">
+                        <option value="SSS Salary Loan"></option>
+                        <option value="Pag-IBIG Calamity Loan"></option>
+                        <option value="Cash Advance"></option>
+                    </datalist>
+
+                    <label>Total Loan Amount (₱):</label>
+                    <input type="number" id="calcTotal" name="totalAmount" step="0.01" min="1" placeholder="e.g. 12000.00" required>
+
+                    <div class="date-grid">
+                        <div>
+                            <label>Start Date:</label>
+                            <input type="date" id="calcStart" name="startDate" required>
+                            
+                        </div>
+                        <div>
+                            <label>Amortization (Per Cut-off):</label>
+                            <input type="number" id="calcAmortization" name="deductionPerCutoff" step="0.01" min="1" placeholder="₱ 0.00" required>
+                        </div>
+                    </div>
+
+                    <label>Payment Frequency:</label>
+                    <select name="paymentFrequency" id="calcFrequency" class="searchable-select-container input" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 15px;" required>
+                        <option value="Every Cutoff">Every Cut-off</option>
+                        <option value="1st Cutoff">1st Cut-off Only</option>
+                        <option value="2nd Cutoff">2nd Cut-off Only</option>
+                    </select>
+
+                    <div class="preview-box">
+                        <div style="font-size: 12px; color: #64748b; font-weight: bold; text-transform: uppercase;">Estimated Schedule</div>
+                        <div id="previewAmount" style="font-size: 24px; color: #0284c7; font-weight: 800; margin: 5px 0;">0 Cut-offs</div>
+                        <div id="previewDesc" style="font-size: 11px; color: #94a3b8;">Fill out amount and amortization to see schedule</div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 5px; justify-content: center; font-size: 15px;"><i class="fas fa-check-circle"></i> Save Loan Record</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="extra-scripts">
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                
+                // --- 1. Employee Searchable Dropdown ---
+                const empSearchInput = document.getElementById('empSearchInput');
+                const empList = document.getElementById('empList');
+                const empHiddenId = document.getElementById('empHiddenId');
+                const items = empList.getElementsByTagName('li');
+                
+                empSearchInput.addEventListener('focus', function() { empList.style.display = 'block'; });
+                
+                empSearchInput.addEventListener('input', function() {
+                    const filter = this.value.toLowerCase();
+                    empList.style.display = 'block';
+                    for (let i = 0; i < items.length; i++) {
+                        const txtValue = items[i].textContent || items[i].innerText;
+                        items[i].style.display = txtValue.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+                    }
+                    empHiddenId.value = '';
+                });
+
+                for (let i = 0; i < items.length; i++) {
+                    items[i].addEventListener('click', function() {
+                        empSearchInput.value = this.textContent || this.innerText;
+                        empHiddenId.value = this.getAttribute('data-id');
+                        empList.style.display = 'none';
+                    });
+                }
+
+                document.addEventListener('click', function(e) {
+                    if (e.target !== empSearchInput && e.target !== empList) {
+                        empList.style.display = 'none';
+                    }
+                });
+                
+                // --- 2. Auto-Calculate Live Preview ---
+                const inTotal = document.getElementById('calcTotal');
+                const inAmortization = document.getElementById('calcAmortization');
+                const inFreq = document.getElementById('calcFrequency');
+                const previewAmt = document.getElementById('previewAmount');
+                const previewDesc = document.getElementById('previewDesc');
+
+                function updatePreview() {
+                    const total = parseFloat(inTotal.value);
+                    const amort = parseFloat(inAmortization.value);
+                    const freq = inFreq.value;
+
+                    if (!total || isNaN(total) || !amort || isNaN(amort) || amort <= 0) {
+                        previewAmt.innerText = "0 Cut-offs";
+                        previewDesc.innerText = "Fill out amount and amortization to see schedule";
+                        previewAmt.style.color = "#0284c7";
+                        return;
+                    }
+
+                    if (amort > total) {
+                        previewAmt.innerText = "INVALID";
+                        previewDesc.innerText = "Amortization cannot be larger than the total loan";
+                        previewAmt.style.color = "#d32f2f";
+                        return;
+                    }
+
+                    const totalCutoffs = Math.ceil(total / amort);
+                    
+                    let estimatedMonths = totalCutoffs;
+                    if (freq === "Every Cutoff") {
+                        estimatedMonths = Math.ceil(totalCutoffs / 2);
+                    }
+
+                    previewAmt.innerText = totalCutoffs + " Cut-off(s)";
+                    previewDesc.innerText = `Will take approx. ${estimatedMonths} Month(s) to fully pay`;
+                    previewAmt.style.color = "#10b981"; // Success Green
+                }
+
+                inTotal.addEventListener('input', updatePreview);
+                inAmortization.addEventListener('input', updatePreview);
+                inFreq.addEventListener('change', updatePreview);
+
+                // --- 3. Form Validation ---
+                document.getElementById('loanForm').addEventListener('submit', function(e) {
+                    if(empHiddenId.value === '') {
+                        e.preventDefault(); alert("Please select an employee."); return;
+                    }
+                });
+            });
+
+            function filterLoans() {
+                let input = document.getElementById("loanSearch").value.toLowerCase();
+                let tr = document.getElementById("loanTable").getElementsByClassName("loan-row");
+                for (let i = 0; i < tr.length; i++) {
+                    let td = tr[i].getElementsByClassName("emp-name")[0];
+                    if (td) tr[i].style.display = (td.textContent || td.innerText).toLowerCase().indexOf(input) > -1 ? "" : "none";
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html>

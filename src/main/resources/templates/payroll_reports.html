@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(~{::title}, 'payroll_reports', ~{::th:block#extra-head}, ~{::.main-content}, ~{::th:block#extra-scripts})}">
+<head>
+    <title>Payroll Reports List | Payroll Panel</title>
+    <th:block id="extra-head">
+        <style>
+            * { box-sizing: border-box; }
+            .main-content { width: 100%; max-width: 100%; padding: 24px; background: #f8fafc; min-height: calc(100vh - 90px); overflow-x: hidden; }
+            .reports-header { background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%); border: 1px solid #fee2e2; border-left: 7px solid #b71c1c; border-radius: 18px; padding: 24px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
+            .reports-header h2 { margin: 0 0 8px; color: #111827; font-size: 25px; font-weight: 900; display: flex; gap: 10px; align-items: center; }
+            .reports-header p { margin: 0; color: #64748b; font-size: 14px; line-height: 1.55; }
+            .report-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, .05); }
+            .filter-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+            .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+            .filter-field label { font-size: 12px; font-weight: 900; color: #475569; text-transform: uppercase; letter-spacing: .04em; }
+            .filter-field input { width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; color: #0f172a; background: #fff; }
+            .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+            .btn { height: 40px; border: 0; border-radius: 10px; padding: 0 14px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; font-size: 13px; white-space: nowrap; }
+            .btn-primary { background: #b91c1c; color: #fff; }
+            .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+            .btn-export { background: #047857; color: #fff; }
+            .btn-print { background: #0f172a; color: #fff; }
+            .cutoff-badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 9px 12px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 900; }
+            .report-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; width: 100%; }
+            .report-menu { width: 100%; max-width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); position: sticky; top: 90px; max-height: calc(100vh - 120px); overflow-y: auto; }
+            .report-tab { width: 100%; border: none; background: transparent; text-align: left; padding: 11px 12px; border-radius: 11px; cursor: pointer; color: #334155; font-weight: 800; font-size: 13px; display: flex; gap: 9px; align-items: center; line-height: 1.25; }
+            .report-tab i { width: 16px; text-align: center; color: #b91c1c; }
+            .report-tab:hover, .report-tab.active { background: #fee2e2; color: #991b1b; }
+            .report-content { min-width: 0; width: 100%; }
+            .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
+            .summary-card { min-width: 0; border: 1px solid #e2e8f0; border-radius: 14px; padding: 15px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+            .summary-card span { display: block; color: #64748b; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+            .summary-card strong { display: block; color: #0f172a; font-size: 20px; margin-top: 5px; overflow-wrap: anywhere; }
+            .report-section { display: none; width: 100%; max-width: 100%; min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); overflow: hidden; }
+            .report-section.active { display: block; }
+            .report-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 13px; flex-wrap: wrap; }
+            .report-title h3 { margin: 0; color: #0f172a; font-size: 18px; font-weight: 900; }
+            .report-title p { margin: 5px 0 0; color: #64748b; font-size: 12px; }
+            .report-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+            .report-count { background: #e0f2fe; color: #0369a1; padding: 7px 10px; border-radius: 999px; font-weight: 900; font-size: 12px; white-space: nowrap; }
+            .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; -webkit-overflow-scrolling: touch; }
+            .report-table { width: 100%; border-collapse: collapse; min-width: 1050px; background: #fff; }
+            .report-table th, .report-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 12px; white-space: nowrap; vertical-align: middle; }
+            .report-table th { background: #f8fafc; color: #475569; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 900; position: sticky; top: 0; z-index: 1; }
+            .report-table tr:hover td { background: #f8fafc; }
+            .report-table tr:last-child td { border-bottom: 0; }
+            .amount { text-align: right !important; font-weight: 900; color: #047857; }
+            .deduction { color: #be123c; }
+            .empty-row td { text-align: center; color: #64748b; font-weight: 800; padding: 20px; }
+            @media (max-width: 1100px) { .report-layout { grid-template-columns: 1fr; } .report-menu { position: static; max-height: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+            @media (max-width: 700px) { .main-content { padding: 14px; } .reports-header h2 { font-size: 20px; } .report-section { padding: 12px; } .filter-field { min-width: 100%; } .btn { width: 100%; } .filter-actions, .report-actions { width: 100%; } }
+            @media print { .report-menu, .report-toolbar, .summary-cards, .report-actions { display: none !important; } .report-layout { display: block; } .report-section { display: none !important; box-shadow: none; border: none; padding: 0; } .report-section.printing { display: block !important; } .table-wrap { overflow: visible; border: none; } .report-table { min-width: 0; } .main-content { padding: 0; background: #fff; } }
+        </style>
+    </th:block>
+</head>
+<body>
+<main class="main-content">
+    <div class="reports-header">
+        <h2><i class="fas fa-folder-open"></i> Payroll Reports List</h2>
+        <p>Reports are fetched from the University Payroll System data and can be filtered by cutoff date before exporting.</p>
+    </div>
+
+    <div class="report-toolbar">
+        <form class="filter-form" th:action="@{/PayrollReports}" method="get">
+            <div class="filter-field">
+                <label for="cutoffStart">Cutoff Start</label>
+                <input id="cutoffStart" name="cutoffStart" type="date" th:value="${cutoffStart}">
+            </div>
+            <div class="filter-field">
+                <label for="cutoffEnd">Cutoff End</label>
+                <input id="cutoffEnd" name="cutoffEnd" type="date" th:value="${cutoffEnd}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply Filter</button>
+                <a th:href="@{/PayrollReports}" class="btn btn-secondary"><i class="fas fa-rotate-left"></i> Clear</a>
+            </div>
+        </form>
+        <div class="cutoff-badge" th:if="${cutoffApplied}">
+            <i class="fas fa-calendar-check"></i>
+            <span th:text="${(cutoffStart != null ? cutoffStart : 'Start') + ' to ' + (cutoffEnd != null ? cutoffEnd : 'End')}">Filtered cutoff</span>
+        </div>
+    </div>
+
+    <div class="report-layout">
+        <aside class="report-menu">
+            <button class="report-tab active" data-target="employees"><i class="fas fa-users"></i> Employees Details and Salary</button>
+            <button class="report-tab" data-target="teaching"><i class="fas fa-chalkboard-teacher"></i> Teaching Payroll Process</button>
+            <button class="report-tab" data-target="loanhdmf"><i class="fas fa-hand-holding-usd"></i> Loan HDMF Report</button>
+            <button class="report-tab" data-target="deductionadjust"><i class="fas fa-minus-circle"></i> Adjustment List for Deduction</button>
+            <button class="report-tab" data-target="earningadjust"><i class="fas fa-plus-circle"></i> Adjustment List for Earning</button>
+            <button class="report-tab" data-target="taxableincome"><i class="fas fa-receipt"></i> Taxable Income Report</button>
+            <button class="report-tab" data-target="nontaxableincome"><i class="fas fa-gift"></i> Non-Taxable Income Report</button>
+            <button class="report-tab" data-target="totals"><i class="fas fa-calculator"></i> Total for Payroll</button>
+            <button class="report-tab" data-target="erhdmf"><i class="fas fa-building"></i> ER Share HDMF</button>
+            <button class="report-tab" data-target="erphic"><i class="fas fa-hospital"></i> ER Share PHIC</button>
+            <button class="report-tab" data-target="ersss"><i class="fas fa-shield-alt"></i> ER Share SSS</button>
+            <button class="report-tab" data-target="taxableother"><i class="fas fa-file-invoice-dollar"></i> Taxable Other Income Detail</button>
+            <button class="report-tab" data-target="nontaxableother"><i class="fas fa-gift"></i> Non-Taxable Other Income Detail</button>
+            <button class="report-tab" data-target="deptother"><i class="fas fa-sitemap"></i> Per Department Other Income</button>
+        </aside>
+
+        <section class="report-content">
+            <div class="summary-cards">
+                <div class="summary-card"><span>Filtered Payroll Records</span><strong th:text="${#lists.size(payrolls)}">0</strong></div>
+                <div class="summary-card"><span>Employees</span><strong th:text="${#lists.size(employees)}">0</strong></div>
+                <div class="summary-card"><span>Total Gross Pay</span><strong th:text="${#numbers.formatDecimal(reportTotals['grossIncome'], 1, 'COMMA', 2, 'POINT')}">0.00</strong></div>
+                <div class="summary-card"><span>Total Net Pay</span><strong th:text="${#numbers.formatDecimal(reportTotals['netPay'], 1, 'COMMA', 2, 'POINT')}">0.00</strong></div>
+            </div>
+
+            <div id="employees" class="report-section active" data-report-title="Employees Details and Salary Report">
+                <div class="report-title"><div><h3>Employees Details and Salary Reports</h3><p>Employee masterlist salary information.</p></div><div class="report-actions"><span class="report-count" th:text="${#lists.size(employees)} + ' employees'">0 employees</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div>
+                <div class="table-wrap"><table class="report-table"><thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Status</th><th>Email</th><th class="amount">Basic Salary</th><th class="amount">Admin Pay</th><th class="amount">Hourly Rate</th></tr></thead><tbody>
+                    <tr th:each="e : ${employees}"><td th:text="${e.employeeId}"></td><td th:text="${e.firstName + ' ' + e.lastName}"></td><td th:text="${e.department != null ? e.department.departmentName : 'Unassigned'}"></td><td th:text="${e.designation != null ? e.designation.designation : '-'}"></td><td th:text="${e.employeeStatus}"></td><td th:text="${e.email}"></td><td class="amount" th:text="${#numbers.formatDecimal(e.basicSalary ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(e.adminPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(e.hourlyRate ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr>
+                    <tr class="empty-row" th:if="${#lists.isEmpty(employees)}"><td colspan="9">No employee records found.</td></tr>
+                </tbody></table></div>
+            </div>
+
+            <div id="teaching" class="report-section" data-report-title="Teaching Payroll Process Report">
+                <div class="report-title"><div><h3>Teaching Payroll Process Report</h3><p>Teaching payroll records from the selected cutoff period.</p></div><div class="report-actions"><span class="report-count" th:text="${#lists.size(teachingPays)} + ' records'">0 records</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div>
+                <div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th>Department</th><th class="amount">Lec Hours</th><th class="amount">Lab Hours</th><th class="amount">RLE Hours</th><th class="amount">Make-up Pay</th><th class="amount">Adjustment Pay</th><th class="amount">Deduction Hours</th><th class="amount">Total Teaching Pay</th></tr></thead><tbody>
+                    <tr th:each="t : ${teachingPays}"><td th:text="${t.periodStart + ' to ' + t.periodEnd}"></td><td th:text="${t.employee != null ? t.employee.firstName + ' ' + t.employee.lastName : ''}"></td><td th:text="${t.employee != null && t.employee.department != null ? t.employee.department.departmentName : 'Unassigned'}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.totalLecHours ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.totalLabHours ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.totalRleHours ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.makeUpPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.adjustmentPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal((t.deductionHours ?: 0) + (t.absentDeductionHours ?: 0), 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(t.totalTeachingPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr>
+                    <tr class="empty-row" th:if="${#lists.isEmpty(teachingPays)}"><td colspan="10">No teaching payroll records found for the selected cutoff.</td></tr>
+                </tbody></table></div>
+            </div>
+
+            <div id="loanhdmf" class="report-section" data-report-title="Loan HDMF Report"><div class="report-title"><div><h3>Loan HDMF Report</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['hdmfLoan'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee ID</th><th>Name</th><th class="amount">HDMF Loan</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.employeeId : ''}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.hdmfLoan ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="4">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="deductionadjust" class="report-section" data-report-title="Adjustment List for Deduction Report"><div class="report-title"><div><h3>Adjustment List for Deduction Reports</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['deductionAdjustments'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th class="amount">Manual Deduction</th><th class="amount">Late</th><th class="amount">Undertime</th><th class="amount">Absent</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.manualDeduction ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.lateDeduction ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.undertimeDeduction ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.absentDeduction ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="6">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="earningadjust" class="report-section" data-report-title="Adjustment List for Earning Report"><div class="report-title"><div><h3>Adjustment List for Earning Report</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['earningAdjustments'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th class="amount">Manual Addition</th><th class="amount">Adjustment</th><th class="amount">Holiday Pay</th><th class="amount">Leave Pay</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.manualAddition ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.adjustment ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.holidayPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.leavePay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="6">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="taxableincome" class="report-section" data-report-title="Taxable Income Report"><div class="report-title"><div><h3>Taxable Income Report</h3><p>Separated taxable income records from the selected cutoff period.</p></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['taxableIncome'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th>Department</th><th class="amount">Taxable Income</th><th class="amount">Withholding Tax</th><th class="amount">Gross Income</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td th:text="${p.employee != null && p.employee.department != null ? p.employee.department.departmentName : 'Unassigned'}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.taxableIncome ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount deduction" th:text="${#numbers.formatDecimal(p.withholdingTax ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.grossIncome ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="6">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="nontaxableincome" class="report-section" data-report-title="Non-Taxable Income Report"><div class="report-title"><div><h3>Non-Taxable Income Report</h3><p>Separated non-taxable income records from the selected cutoff period.</p></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['nonTaxableIncome'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th>Department</th><th class="amount">De Minimis</th><th class="amount">Non-Tax De Minimis</th><th class="amount">Cash Gift</th><th class="amount">Allowance</th><th class="amount">ECOLA</th><th class="amount">Total Non-Taxable Income</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td th:text="${p.employee != null && p.employee.department != null ? p.employee.department.departmentName : 'Unassigned'}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.deMinimis ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.nonTaxableDeMinimis ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.cashGift ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.allowance ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.ecola ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal((p.deMinimis ?: 0) + (p.nonTaxableDeMinimis ?: 0) + (p.cashGift ?: 0) + (p.allowance ?: 0) + (p.ecola ?: 0), 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="9">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="totals" class="report-section" data-report-title="Total for Payroll Report"><div class="report-title"><div><h3>Total for Payroll Report</h3></div><div class="report-actions"><span class="report-count">Grand totals</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Total Type</th><th class="amount">Amount</th></tr></thead><tbody><tr><td>Basic Salary</td><td class="amount" th:text="${#numbers.formatDecimal(reportTotals['basicSalary'], 1, 'COMMA', 2, 'POINT')}"></td></tr><tr><td>Teaching Pay</td><td class="amount" th:text="${#numbers.formatDecimal(reportTotals['teachingPay'], 1, 'COMMA', 2, 'POINT')}"></td></tr><tr><td>Overtime Pay</td><td class="amount" th:text="${#numbers.formatDecimal(reportTotals['overtimePay'], 1, 'COMMA', 2, 'POINT')}"></td></tr><tr><td>Gross Income</td><td class="amount" th:text="${#numbers.formatDecimal(reportTotals['grossIncome'], 1, 'COMMA', 2, 'POINT')}"></td></tr><tr><td>Net Pay</td><td class="amount" th:text="${#numbers.formatDecimal(reportTotals['netPay'], 1, 'COMMA', 2, 'POINT')}"></td></tr><tr><td>Total Mandatories</td><td class="amount deduction" th:text="${#numbers.formatDecimal(reportTotals['sssDeduction'] + reportTotals['philhealthDeduction'] + reportTotals['pagibigDeduction'], 1, 'COMMA', 2, 'POINT')}"></td></tr></tbody></table></div></div>
+
+            <div id="erhdmf" class="report-section" data-report-title="ER Share HDMF Report"><div class="report-title"><div><h3>ER Share HDMF Report</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['pagibigEmployerShare'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th class="amount">ER Share HDMF</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.pagibigEmployerShare ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="3">No records found.</td></tr></tbody></table></div></div>
+            <div id="erphic" class="report-section" data-report-title="ER Share PHIC Report"><div class="report-title"><div><h3>ER Share PHIC Report</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['philhealthEmployerShare'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th class="amount">ER Share PHIC</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.philhealthEmployerShare ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="3">No records found.</td></tr></tbody></table></div></div>
+            <div id="ersss" class="report-section" data-report-title="ER Share SSS Report"><div class="report-title"><div><h3>ER Share SSS Report</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['sssEmployerShare'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th class="amount">ER Share SSS</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.sssEmployerShare ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="3">No records found.</td></tr></tbody></table></div></div>
+
+            <div id="taxableother" class="report-section" data-report-title="Taxable Other Income Detail"><div class="report-title"><div><h3>Taxable Other Income Detail</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['taxableOtherIncome'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th>Department</th><th class="amount">Honorarium</th><th class="amount">Longevity</th><th class="amount">Incentive</th><th class="amount">Relocation</th><th class="amount">Other Income</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td th:text="${p.employee != null && p.employee.department != null ? p.employee.department.departmentName : 'Unassigned'}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.honorarium ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.longevity ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.incentive ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.relocationPay ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.otherIncome ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="8">No records found.</td></tr></tbody></table></div></div>
+            <div id="nontaxableother" class="report-section" data-report-title="Non-Taxable Other Income Detail"><div class="report-title"><div><h3>Non-Taxable Other Income Detail</h3></div><div class="report-actions"><span class="report-count" th:text="${#numbers.formatDecimal(reportTotals['nonTaxableOtherIncome'], 1, 'COMMA', 2, 'POINT')}">0.00</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Period</th><th>Employee</th><th>Department</th><th class="amount">De Minimis</th><th class="amount">Non-Tax De Minimis</th><th class="amount">Cash Gift</th><th class="amount">Allowance</th><th class="amount">ECOLA</th></tr></thead><tbody><tr th:each="p : ${payrolls}"><td th:text="${p.payPeriodStart + ' to ' + p.payPeriodEnd}"></td><td th:text="${p.employee != null ? p.employee.firstName + ' ' + p.employee.lastName : ''}"></td><td th:text="${p.employee != null && p.employee.department != null ? p.employee.department.departmentName : 'Unassigned'}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.deMinimis ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.nonTaxableDeMinimis ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.cashGift ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.allowance ?: 0, 1, 'COMMA', 2, 'POINT')}"></td><td class="amount" th:text="${#numbers.formatDecimal(p.ecola ?: 0, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#lists.isEmpty(payrolls)}"><td colspan="8">No records found.</td></tr></tbody></table></div></div>
+            <div id="deptother" class="report-section" data-report-title="Per Department Other Income Detail"><div class="report-title"><div><h3>Per Department Other Income Detail</h3></div><div class="report-actions"><span class="report-count">Department totals</span><button class="btn btn-export export-csv" type="button"><i class="fas fa-file-csv"></i> Export CSV</button><button class="btn btn-print print-report" type="button"><i class="fas fa-print"></i> Print</button></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Department</th><th class="amount">Total Other Income</th></tr></thead><tbody><tr th:each="entry : ${deptOtherIncomeTotals}"><td th:text="${entry.key}"></td><td class="amount" th:text="${#numbers.formatDecimal(entry.value, 1, 'COMMA', 2, 'POINT')}"></td></tr><tr class="empty-row" th:if="${#maps.isEmpty(deptOtherIncomeTotals)}"><td colspan="2">No records found.</td></tr></tbody></table></div></div>
+        </section>
+    </div>
+</main>
+<th:block id="extra-scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabs = document.querySelectorAll('.report-tab');
+            const sections = document.querySelectorAll('.report-section');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    sections.forEach(s => s.classList.remove('active'));
+                    tab.classList.add('active');
+                    const target = document.getElementById(tab.dataset.target);
+                    if (target) target.classList.add('active');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+
+            document.querySelectorAll('.export-csv').forEach(button => {
+                button.addEventListener('click', function () {
+                    const section = this.closest('.report-section');
+                    const table = section.querySelector('table');
+                    const title = section.dataset.reportTitle || 'Payroll Report';
+                    exportTableToCsv(table, title);
+                });
+            });
+
+            document.querySelectorAll('.print-report').forEach(button => {
+                button.addEventListener('click', function () {
+                    const section = this.closest('.report-section');
+                    sections.forEach(s => s.classList.remove('printing'));
+                    section.classList.add('printing');
+                    window.print();
+                    setTimeout(() => section.classList.remove('printing'), 500);
+                });
+            });
+
+            function exportTableToCsv(table, title) {
+                if (!table) return;
+                const rows = Array.from(table.querySelectorAll('tr'));
+                const csv = rows.map(row => Array.from(row.querySelectorAll('th, td'))
+                    .map(cell => '"' + cell.innerText.replace(/"/g, '""').trim() + '"')
+                    .join(',')).join('\n');
+                const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const fileName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '.csv';
+                link.href = URL.createObjectURL(blob);
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

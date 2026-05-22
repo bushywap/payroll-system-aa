@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" 
+      th:replace="~{layout :: page(~{::title}, 'dashboard', ~{::th:block#extra-head}, ~{::.main-content}, ~{::th:block#extra-scripts})}">
+<head>
+    <title>Dashboard | HR Panel</title>
+    
+    <th:block id="extra-head">
+        <style>
+            /* Toolbar Links */
+            .toolbar-link { background: #f8fafc; color: #475569; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; border: 1px solid #cbd5e1; transition: all 0.2s; display: inline-flex; align-items: center; }
+            .toolbar-link i { margin-right: 6px; color: #0284c7; font-size: 14px; }
+            .toolbar-link:hover { background: #0284c7; color: white; border-color: #0284c7; transform: translateY(-2px); box-shadow: 0 4px 6px rgba(2, 132, 199, 0.2); }
+            .toolbar-link:hover i { color: white; }
+
+            /* KPI Metric Cards with Split Layout */
+            .metric-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; margin-bottom: 30px; }
+            .metric-card { padding: 25px 30px; border-radius: 12px; display: flex; flex-direction: column; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative; overflow: hidden; transition: transform 0.2s; text-decoration: none; }
+            .metric-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+            .metric-card::after { content: ''; position: absolute; right: -20px; top: -20px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; z-index: 0; pointer-events: none; }
+            
+            .bg-blue { background: linear-gradient(135deg, #1976d2, #0d47a1); }
+            .bg-red { background: linear-gradient(135deg, #d32f2f, #b71c1c); }
+            
+            .metric-card-title { font-size: 16px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; z-index: 1; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 10px; display: flex; align-items: center; gap: 10px;}
+            
+            .metric-split { display: flex; align-items: center; justify-content: space-between; z-index: 1; margin-bottom: 5px;}
+            .metric-half { flex: 1; text-align: center; }
+            .metric-half h2 { margin: 5px 0 0 0; font-size: 38px; font-weight: 900; }
+            .metric-half p { margin: 0; font-size: 13px; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;}
+            
+            /* The Vertical Separator Line */
+            .metric-divider { width: 2px; height: 60px; background-color: rgba(255,255,255,0.4); margin: 0 15px; border-radius: 2px;}
+            
+            .metric-icon-bg { position: absolute; right: 15px; bottom: 15px; font-size: 90px; opacity: 0.1; z-index: 0; pointer-events: none;}
+            
+            .cutoff-badge { display: inline-block; background: #fff3e0; color: #e65100; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-bottom: 20px; border: 1px solid #ffe0b2; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+            
+            .warning-badge { background: #ffeb3b; color: #b71c1c; font-size: 11px; padding: 4px 8px; border-radius: 4px; font-weight: bold; display: none; text-transform: uppercase; animation: pulseWarning 2s infinite; }
+            @keyframes pulseWarning { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+            .success-badge { background: #4caf50; color: white; font-size: 11px; padding: 4px 8px; border-radius: 4px; font-weight: bold; display: none; text-transform: uppercase;}
+        </style>
+    </th:block>
+</head>
+<body>
+
+    <div class="main-content">
+        
+        <div style="margin-bottom: 20px;">
+            <h2 style="color: #b71c1c; margin-top: 0; margin-bottom: 5px;"><i class="fas fa-chart-line"></i> Dashboard Overview</h2>
+            <p style="color: #666; margin: 0;">Welcome back to the EAC Payroll</p>
+        </div>
+
+        <div style="background: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 25px; border-left: 4px solid #10b981;">
+            <h4 style="margin: 0 0 12px 0; color: #334155; font-size: 14px;"><i class="fas fa-compass" style="color: #10b981; margin-right: 5px;"></i> Quick Navigation</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <a th:href="@{/compensation}" class="toolbar-link"><i class="fas fa-user-tie"></i> Employee Masterlist</a>
+                <a th:href="@{/attendance}" class="toolbar-link"><i class="fas fa-user-clock"></i> Attendance</a>
+                <a th:href="@{/suspensions}" class="toolbar-link"><i class="fas fa-ban"></i> Suspensions</a>
+                <a th:href="@{/holidays}" class="toolbar-link"><i class="fas fa-umbrella-beach"></i> Holidays</a>
+                <a th:href="@{/payroll}" class="toolbar-link"><i class="fas fa-calculator"></i> Standard Payroll</a>
+                <a th:href="@{/teaching_payroll}" class="toolbar-link"><i class="fas fa-chalkboard-teacher"></i> Teaching Pay</a>
+                <a th:href="@{/payroll_register}" class="toolbar-link"><i class="fas fa-file-invoice"></i> Payroll Register</a>
+                <a th:href="@{/gov_deductions}" class="toolbar-link"><i class="fas fa-landmark"></i> Gov't Deductions</a>
+            </div>
+        </div>
+        
+        <div class="cutoff-badge">
+            <i class="fas fa-calendar-check"></i> Active Payroll Cut-off: <span id="current-cutoff-label">Loading...</span>
+        </div>
+        
+        <div class="metric-cards">
+            <a th:href="@{/payroll}" class="metric-card bg-blue">
+                <div class="metric-card-title">
+                    <i class="fas fa-users"></i> Non-Faculty Payroll
+                    <span id="reg-warning" class="warning-badge" style="margin-left: auto;"><i class="fas fa-exclamation-circle"></i> Incomplete</span>
+                    <span id="reg-success" class="success-badge" style="margin-left: auto;"><i class="fas fa-check-circle"></i> All Done</span>
+                </div>
+                <div class="metric-split">
+                    <div class="metric-half">
+                        <p>Total Staff</p>
+                        <h2 id="stat-reg-total">0</h2>
+                    </div>
+                    <div class="metric-divider"></div>
+                    <div class="metric-half">
+                        <p>Processed</p>
+                        <h2 id="stat-reg-processed" style="color: #ffeb3b;">0</h2>
+                    </div>
+                </div>
+                <i class="fas fa-calculator metric-icon-bg"></i>
+            </a>
+            
+            <a th:href="@{/teaching_payroll}" class="metric-card bg-red">
+                <div class="metric-card-title">
+                    <i class="fas fa-chalkboard-teacher"></i> Faculty Payroll
+                    <span id="teach-warning" class="warning-badge" style="margin-left: auto;"><i class="fas fa-exclamation-circle"></i> Incomplete</span>
+                    <span id="teach-success" class="success-badge" style="margin-left: auto;"><i class="fas fa-check-circle"></i> All Done</span>
+                </div>
+                <div class="metric-split">
+                    <div class="metric-half">
+                        <p>Total Faculty Load</p>
+                        <h2 id="stat-teach-total">0</h2>
+                    </div>
+                    <div class="metric-divider"></div>
+                    <div class="metric-half">
+                        <p>Processed</p>
+                        <h2 id="stat-teach-processed" style="color: #ffeb3b;">0</h2>
+                    </div>
+                </div>
+                <i class="fas fa-file-invoice-dollar metric-icon-bg"></i>
+            </a>
+        </div>
+        
+    </div>
+
+    <th:block id="extra-scripts">
+        <script th:inline="javascript">
+            window.appContextPath = /*[[@{/}]]*/ '/';
+        </script>
+        
+        <script>
+            function fetchLiveStats() {
+                // Ensure the path cleanly ends without double slashes
+                let basePath = window.appContextPath || '';
+                if (basePath === '/') basePath = '';
+                if (basePath.endsWith('/')) basePath = basePath.slice(0, -1);
+                
+                fetch(basePath + '/api/dashboard/stats')
+                    .then(response => {
+                        if (!response.ok) throw new Error("HTTP error status: " + response.status);
+                        return response.json();
+                    })
+                    .then(data => {
+                        // 1. Update Numbers
+                        updateMetric('stat-reg-total', data.totalRegular);
+                        updateMetric('stat-reg-processed', data.processedRegular);
+                        updateMetric('stat-teach-total', data.totalTeaching);
+                        updateMetric('stat-teach-processed', data.processedTeaching);
+                        
+                        // 2. Update active cut-off label
+                        document.getElementById('current-cutoff-label').innerText = data.cutoffPeriod;
+
+                        // 3. Smart Warning System for Regular Employees
+                        if (data.totalRegular > 0) {
+                            if (data.processedRegular < data.totalRegular) {
+                                document.getElementById('reg-warning').style.display = 'inline-block';
+                                document.getElementById('reg-success').style.display = 'none';
+                            } else {
+                                document.getElementById('reg-warning').style.display = 'none';
+                                document.getElementById('reg-success').style.display = 'inline-block';
+                            }
+                        }
+
+                        // 4. Smart Warning System for Teaching Employees
+                        if (data.totalTeaching > 0) {
+                            if (data.processedTeaching < data.totalTeaching) {
+                                document.getElementById('teach-warning').style.display = 'inline-block';
+                                document.getElementById('teach-success').style.display = 'none';
+                            } else {
+                                document.getElementById('teach-warning').style.display = 'none';
+                                document.getElementById('teach-success').style.display = 'inline-block';
+                            }
+                        }
+                    })
+                    .catch(error => console.log("Error fetching stats:", error));
+            }
+
+            function updateMetric(elementId, newValue) {
+                const el = document.getElementById(elementId);
+                if (el) {
+                    const currentVal = el.innerText;
+                    if (currentVal !== String(newValue)) {
+                        el.innerText = newValue;
+                        el.style.transform = 'scale(1.2)';
+                        el.style.display = 'inline-block';
+                        el.style.transition = 'transform 0.3s ease';
+                        
+                        setTimeout(() => {
+                            el.style.transform = 'scale(1)';
+                        }, 300);
+                    }
+                }
+            }
+
+            // Fetch immediately, then refresh every 5 seconds
+            fetchLiveStats();
+            setInterval(fetchLiveStats, 5000);
+        </script>
+    </th:block>
+
+</body>
+</html>
